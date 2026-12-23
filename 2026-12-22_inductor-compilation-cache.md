@@ -393,7 +393,7 @@ C = tempfile.mkdtemp(prefix="ti_ex_")
 # 先跑默认配置，再跑改了 simdlen 的配置；对比 kernels 数量与 counter
 ```
 
-要点（**推断**，未在本机逐档实测，读者请自己跑一遍确认）：`simdlen` 属于 Inductor config，参与第 3 层 code cache key，但不改变 FX graph，所以预期是**第 3 层新建 kernel、第 1/2 层仍 hit**。这正是「config 改动只让最内层失效」的分叉点——和第 4.2 节「改模型常数让整条链从头编」形成对照。真正验证时请注意：`simdlen=256` 在 ARM 上匹配不到向量 ISA 会静默退标量（第 053 期），但这不影响它作为 key 的一部分。
+要点（**2026-12-23 第 068 期订正**：原答按推断写「第 1/2 层仍 hit」，本机双进程独立实测不成立）：`cpp.simdlen` 属于 `inductor_config`，而 `FxGraphHashDetails` 把 `config.save_config_portable()` 整份配置纳入 `_fx_graph_cache_key`（`codecache.py:1645`），所以改 `simdlen` 会让**第 1 层 FX Graph Cache 一起 miss**，连第 2 层一并失效；不是「只失效第 3 层」。核对第 068 期的 `debug_lines` 配料表可见 `inductor_config[cpp.simdlen]` 这一行。另外 `simdlen=256` 在 ARM 上匹配不到向量 ISA 会静默退标量（第 053 期），但这不影响它作为 key 的一部分。
 
 </details>
 
